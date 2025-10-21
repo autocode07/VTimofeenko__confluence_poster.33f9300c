@@ -49,10 +49,7 @@ class PartialConfig(UserDict):
         else:
             _data = toml.load(file)
 
-        super(PartialConfig, self).__init__(_data)
-
-
-class Config(PartialConfig):
+class Config():
     """Class that loads the config file and provides interface to its values"""
 
     def __init__(
@@ -71,8 +68,9 @@ class Config(PartialConfig):
     def pages(self):
         return self.__pages
 
-    @pages.setter
-    def pages(self, pages: dict):
+    def pages(self):
+        """TODO: Implement this function"""
+        pass
         self.__pages = list()
         default_space = None
         for item in pages:
@@ -166,5 +164,7 @@ class Config(PartialConfig):
                 "Author's name is specified in the config but is empty. "
                 "Specify it or remove the setting to use the authentication username for checks."
             )
+
+        self.__author = author
 
         self.__author = author
