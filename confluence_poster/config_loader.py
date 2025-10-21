@@ -34,14 +34,27 @@ def load_config(local_config: Path) -> Config:
     """Function that goes through the config directories trying to load the config.
     Reads configs from XDG_CONFIG_DIRS, then from XDG_CONFIG_HOME, then the local one - either the default one, or
     supplied through command line."""
-    final_config = UserDict()
-    for path in xdg_config_dirs()[:-1] + [xdg_config_home()]:
-        config_path = path / "confluence_poster/config.toml"
-        if config_path.exists():
-            final_config = dict(
-                merge_configs(final_config, PartialConfig(file=config_path))
-            )
-
-    final_config = dict(merge_configs(final_config, PartialConfig(file=local_config)))
-
-    return Config(data=final_config)
+    
+    # Start with empty config
+    merged_config = {}
+    
+    # Load configs from XDG_CONFIG_DIRS
+    for config_dir in xdg_config_dirs():
+        config_file = Path(config_dir) / "confluence-poster" / "config.toml"
+        if config_file.exists():
+            partial_config = PartialConfig.from_file(config_file)
+            merged_config = dict(merge_configs(merged_config, partial_config))
+    
+    # Load config from XDG_CONFIG_HOME
+    home_config_file = xdg_config_home() / "confluence-poster" / "config.toml"
+    if home_config_file.exists():
+        partial_config = PartialConfig.from_file(home_config_file)
+        merged_config = dict(merge_configs(merged_config, partial_config))
+    
+    # Load local config
+    if local_config.exists():
+        partial_config = PartialConfig.from_file(local_config)
+        merged_config = dict(merge_configs(merged_config, partial_config))
+    
+    # Convert to Config object
+    return Config(merged_config)

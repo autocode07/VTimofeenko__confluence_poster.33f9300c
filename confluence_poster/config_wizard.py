@@ -45,45 +45,53 @@ class DialogParameter:
         return self.title
 
 
-def _dialog_prompt(parameter: Union[DialogParameter, str], default_value=None) -> Any:
+def _dialog_prompt(parameter: Union[DialogParameter, str], default_value=None
+    ) ->Any:
     """Provides a single prompt of the dialog.
 
     Special case: if None is returned - then the user skipped this parameter"""
-    _default_value = default_value
-    if type(parameter) is not DialogParameter:
-        # For handling default case without special information
-        parameter = DialogParameter(title=parameter)
-
-    message = [f"Please provide a value for {parameter.title}."]
-    if parameter.comment is not None:
-        message += [f"Comment: {parameter.comment}"]
-    if not parameter.required:
-        message += ["This parameter is optional. Press [Enter] to skip it."]
-        if default_value is None:
-            _default_value = ""
-
-    if parameter.hide_input:
-        if default_value is not None:
-            message += [
-                f"Current value is set, but input is hidden, indicating a sensitive field.",
-                "Press [Enter] to reuse the current value.",
-            ]
-        else:
-            message += ["This parameter is marked as sensitive, input is hidden"]
-    elif default_value is not None:
-        message += [f"Current value is {default_value}. Press [Enter] to use it."]
-
-    new_value = typer.prompt(
-        text="\n".join(message),
-        default=_default_value,
-        type=parameter.type,
-        hide_input=parameter.hide_input,
-        show_default=not parameter.hide_input,
-    )
-    if not parameter.required and default_value is None and new_value == "":
-        new_value = None
-
-    return new_value
+    
+    # Extract properties from parameter
+    if isinstance(parameter, DialogParameter):
+        title = parameter.title
+        comment = parameter.comment
+        param_type = parameter.type
+        required = parameter.required
+        hide_input = parameter.hide_input
+    else:
+        title = parameter
+        comment = None
+        param_type = None
+        required = True
+        hide_input = False
+    
+    # Build prompt text
+    prompt_text = title
+    if comment:
+        prompt_text += f" ({comment})"
+    
+    # Handle optional parameters
+    if not required:
+        prompt_text += " (optional, press Enter to skip)"
+    
+    try:
+        # Use typer.prompt with appropriate parameters
+        result = typer.prompt(
+            prompt_text,
+            default=default_value if default_value is not None else ("" if not required else None),
+            hide_input=hide_input,
+            type=param_type if param_type else str
+        )
+        
+        # Return None for empty optional parameters
+        if not required and result == "":
+            return None
+            
+        return result
+        
+    except typer.Abort:
+        # User pressed Ctrl+C
+        raise
 
 
 def _get_attribute_by_path(attribute_path: str, config: TOMLDocument) -> Any:
