@@ -20,15 +20,20 @@ def version_callback(value: bool):
         raise typer.Exit()
 
 
-def get_page_url(
-    page_title: str, space: str, confluence: Confluence
-) -> Union[str, None]:
+def get_page_url(page_title: str, space: str, confluence: Confluence) ->Union[
+    str, None]:
     """Retrieves page URL"""
-    if page := confluence.get_page_by_title(space=space, title=page_title, expand=""):
-        # according to Atlassian REST API reference, '_links' is a legitimate way to access links
-        page_link = confluence.url + page["_links"]["webui"]
-        return page_link
-    else:
+    try:
+        page = confluence.get_page_by_title(space=space, title=page_title, expand="")
+        if page:
+            # Get the relative URL from the page links
+            relative_url = page.get("_links", {}).get("webui")
+            if relative_url:
+                # Combine with the base URL to get the full URL
+                base_url = confluence.url.rstrip('/')
+                return f"{base_url}{relative_url}"
+        return None
+    except Exception:
         return None
 
 
